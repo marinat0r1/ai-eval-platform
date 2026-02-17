@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { User, Bot, Edit2, Check, X, FileJson } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { cn } from '../../lib/utils';
 import type { Message } from '../../types';
 import { RatingControl } from './RatingControl';
@@ -17,6 +19,19 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onRate, o
     const [isEditing, setIsEditing] = useState(false);
     const [showJson, setShowJson] = useState(false);
     const [editContent, setEditContent] = useState(message.content);
+
+    const jsonContent = useMemo(() => {
+        if (isUser) return null;
+        try {
+            const parsed = JSON.parse(message.content);
+            if (parsed && typeof parsed === 'object') {
+                return parsed;
+            }
+        } catch {
+            return null;
+        }
+        return null;
+    }, [message.content, isUser]);
 
     const handleSaveEdit = () => {
         if (onEdit && editContent.trim() !== message.content) {
@@ -77,13 +92,23 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onRate, o
                         </div>
                     </div>
                 ) : (
-                    <div className={cn(
-                        "prose prose-slate max-w-none text-slate-700 leading-7 whitespace-pre-wrap",
-                        isUser ? "text-right" : "text-left"
-                    )}>
-                        {message.content}
-                    </div>
+                    jsonContent ? (
+                        <JsonPreview data={jsonContent} />
+                    ) : (
+                        <div className={cn(
+                            "prose prose-slate max-w-none text-slate-700 leading-7",
+                            isUser ? "text-right" : "text-left"
+                        )}>
+                            <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
+                                pre: ({ node, ...props }) => <div className="not-prose overflow-auto bg-slate-100 p-2 rounded-md"><pre {...props} /></div>,
+                                code: ({ node, ...props }) => <code className="bg-slate-100 text-slate-800 px-1 py-0.5 rounded text-sm font-mono" {...props} />
+                            }}>
+                                {message.content}
+                            </ReactMarkdown>
+                        </div>
+                    )
                 )}
+
 
                 {/* Actions (Only for Assistant) */}
                 {!isUser && !isEditing && (
@@ -106,7 +131,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onRate, o
                                 "text-slate-400 hover:text-slate-600 p-1.5 rounded-md hover:bg-slate-50 transition-colors",
                                 showJson && "text-indigo-500 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-600"
                             )}
-                            title="View JSON"
+                            title="View Raw Message Payload"
                         >
                             <FileJson size={14} />
                         </button>
@@ -125,7 +150,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onRate, o
                         >
                             <div className="pt-2">
                                 <div className="flex items-center justify-between text-xs text-slate-500 mb-1 px-1">
-                                    <span>Raw Payload</span>
+                                    <span>Raw Message Payload</span>
                                     <button onClick={() => setShowJson(false)} className="hover:text-slate-700"><X size={12} /></button>
                                 </div>
                                 <JsonPreview data={message} />
@@ -134,6 +159,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onRate, o
                     )}
                 </AnimatePresence>
             </div>
-        </motion.div>
+        </motion.div >
     );
 };

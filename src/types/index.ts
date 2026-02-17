@@ -1,4 +1,11 @@
 export type MessageRole = 'user' | 'assistant';
+export type QueryType = 'question' | 'offer';
+
+export interface ApiRequest {
+    query_type: QueryType;
+    content: string;
+    metadata?: Record<string, unknown>;
+}
 
 export interface Rating {
     value: 'up' | 'down' | null;

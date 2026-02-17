@@ -1,12 +1,12 @@
 import React, { useRef, useEffect } from 'react';
-import type { Message } from '../../types';
+import type { Message, QueryType } from '../../types';
 import { MessageBubble } from './MessageBubble';
 import { InputArea } from './InputArea';
 
 interface ChatContainerProps {
     messages: Message[];
     isLoading: boolean;
-    onSend: (content: string) => void;
+    onSend: (content: string, queryType: QueryType, metadata?: { deadline?: string; location?: string }) => void;
     onRate: (id: string, value: 'up' | 'down') => void;
     onEdit: (id: string, newContent: string) => void;
 }

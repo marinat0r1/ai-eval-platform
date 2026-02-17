@@ -1,18 +1,21 @@
 import { useState, useCallback } from 'react';
-import type { Message } from '../types';
-import { mockApiSendMessage } from '../services/mockApi';
+import type { Message, QueryType } from '../types';
+import { apiService } from '../services/api';
 
 export function useChat() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [isLoading, setIsLoading] = useState(false);
 
-    const sendMessage = useCallback(async (content: string) => {
+    const sendMessage = useCallback(async (content: string, queryType: QueryType = 'question') => {
         // Add User Message
         const userMessage: Message = {
             id: crypto.randomUUID(),
             role: 'user',
             content,
-            timestamp: Date.now()
+            timestamp: Date.now(),
+            metadata: {
+                queryType
+            }
         };
 
         setMessages(prev => [...prev, userMessage]);
@@ -20,11 +23,21 @@ export function useChat() {
 
         try {
             // Call API
-            const response = await mockApiSendMessage(content);
+            const response = await apiService.sendMessage({
+                query_type: queryType,
+                content
+            });
             setMessages(prev => [...prev, response]);
         } catch (error) {
             console.error("Failed to send message", error);
-            // Optionally handle error state
+            // Add error notification message
+            const errorMessage: Message = {
+                id: crypto.randomUUID(),
+                role: 'assistant',
+                content: "Sorry, I encountered an error communicating with the server.",
+                timestamp: Date.now()
+            };
+            setMessages(prev => [...prev, errorMessage]);
         } finally {
             setIsLoading(false);
         }
